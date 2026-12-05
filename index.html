@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拾時※光景</title>
+
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23fffdf8'/%3E%3Cpath d='M50 12 C32 22, 20 40, 24 58 C28 68, 36 73, 50 73 C64 73, 72 68, 76 58 C80 40, 68 22, 50 12 Z' fill='%23e9c46a'/%3E%3Cpath d='M50 73 L50 90' stroke='%23b5835a' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-tc-webfont@1.1.0/style.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="./db.js"></script>
+</head>
+<body>
+
+  <div class="petal-field" id="petal-field" aria-hidden="true"></div>
+
+  <!-- 全寬貼頂導航欄：動態分頁按鈕 + 系統設置鍵 -->
+  <header class="top-bar" aria-label="頂部導航欄">
+    <div class="top-bar-inner">
+      <nav class="top-tabs" id="top-tabs" role="tablist"></nav>
+      <button type="button" class="settings-trigger" id="open-settings" title="系統設置" aria-label="系統設置">
+        ⚙️系統
+      </button>
+    </div>
+  </header>
+
+  <!-- 分頁內容主掛載區 -->
+  <div id="app-view"></div>
+
+  <!-- 共用小紙條彈窗 -->
+  <div class="modal-overlay" id="secret-modal">
+    <div class="letter-paper" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+      <div class="letter-title" id="letter-title">A Little Note for You</div>
+      <div id="letter-body"></div>
+      <div class="letter-sign" id="letter-sign"></div>
+      <button class="close-letter" id="close-secret">收好小紙條</button>
+    </div>
+  </div>
+
+  <!-- 系統設置彈窗：拆分為「分頁」、「數據」、「版本」三個菜單 -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="letter-paper sys-settings-paper" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="sys-settings-header">
+        <div class="sys-menu-tabs" role="tablist" aria-label="系統設置菜單">
+          <button type="button" class="sys-menu-btn is-active" data-sys-tab="tabs" role="tab" aria-selected="true">📑 分頁</button>
+          <button type="button" class="sys-menu-btn" data-sys-tab="data" role="tab" aria-selected="false">💾 數據</button>
+          <button type="button" class="sys-menu-btn" data-sys-tab="version" role="tab" aria-selected="false">🏷️ 版本</button>
+        </div>
+      </div>
+
+      <!-- 菜單 1：分頁 -->
+      <section class="sys-panel is-active" data-sys-panel="tabs" role="tabpanel">
+        <div class="settings-list" id="settings-list"></div>
+        <p class="settings-hint">
+          拖曳<strong>⠿</strong>調整順序，可設置首頁、分頁顯示﹑刪除分頁。
+        </p>
+        <div class="settings-actions">
+          <button type="button" class="close-letter" id="cancel-settings">取消</button>
+          <button type="button" class="close-letter btn-primary" id="save-settings">儲存設定</button>
+        </div>
+      </section>
+
+      <!-- 菜單 2：數據 -->
+      <section class="sys-panel" data-sys-panel="data" role="tabpanel">
+        <div class="sys-panel-scroll">
+          <div class="data-guard-card is-compact">
+            <div class="data-guard-top">
+              <span class="data-guard-title">🔐 保護密碼</span>
+              <button type="button" class="data-guard-toggle" id="btn-toggle-guard" aria-pressed="false" title="啟用或停用保護密碼（刪除與清除操作需驗證）">
+                已停用
+              </button>
+            </div>
+            <div class="data-guard-setup" id="data-guard-setup" hidden>
+              <div class="data-guard-input-row">
+                <input
+                  type="password"
+                  class="guard-pw-input"
+                  id="guard-setup-input"
+                  placeholder="數字或字母密碼"
+                  autocomplete="new-password"
+                  aria-label="設定保護密碼"
+                />
+                <button type="button" class="guard-eye-btn" id="btn-guard-setup-eye" title="顯示/隱藏密碼" aria-label="顯示或隱藏設定密碼">👁️</button>
+                <button type="button" class="data-mini-btn is-export" id="btn-save-guard-pw">更新</button>
+              </div>
+              <div class="guard-error-msg" id="guard-setup-error" role="alert"></div>
+            </div>
+          </div>
+
+          <div class="data-overview-card is-split">
+            <div class="data-overview-head">
+              <div class="data-overview-summary">
+                <span class="data-overview-label">總容量</span>
+                <span class="data-overview-size" id="data-total-size">計算中...</span>
+              </div>
+            </div>
+            <div class="data-storage-rows">
+              <div class="data-storage-row">
+                <span class="data-storage-name">IndexedDB</span>
+                <span class="data-storage-meta" id="data-idb-meta">計算中...</span>
+                <button type="button" class="data-mini-btn is-danger" id="btn-clear-idb" title="單獨清除 IndexedDB 資料並還原預設">
+                  清除
+                </button>
+              </div>
+              <div class="data-storage-row">
+                <span class="data-storage-name">localStorage</span>
+                <span class="data-storage-meta" id="data-ls-meta">計算中...</span>
+                <button type="button" class="data-mini-btn is-danger" id="btn-clear-ls" title="單獨清除 localStorage 資料">
+                  清除
+                </button>
+              </div>
+            </div>
+            <div class="data-global-actions">
+              <button type="button" class="data-action-btn is-export" id="btn-export-global" title="匯出完整備份 JSON">
+                📤 導出全局
+              </button>
+              <button type="button" class="data-action-btn is-danger" id="btn-clear-global" title="清除所有本機資料並還原預設">
+                🗑️ 清除全局
+              </button>
+            </div>
+          </div>
+
+          <div class="data-section-title">各分頁數據明細</div>
+          <div class="data-pages-list" id="data-pages-list"></div>
+        </div>
+
+        <div class="settings-actions">
+          <button type="button" class="close-letter" id="close-settings-data">關閉</button>
+        </div>
+      </section>
+
+      <!-- 菜單 3：版本 -->
+      <section class="sys-panel" data-sys-panel="version" role="tabpanel">
+        <div class="sys-panel-scroll">
+          <div class="version-empty-slot" id="version-panel-slot" aria-label="版本資訊預留區"></div>
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="close-letter" id="close-settings-version">關閉</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 分頁位置排序彈框 -->
+  <div class="modal-overlay sub-modal-overlay" id="tab-order-modal">
+    <div class="letter-paper sub-dialog-paper" role="dialog" aria-modal="true" aria-labelledby="tab-order-title">
+      <div class="letter-title zh" id="tab-order-title">↕️ 調整分頁順序</div>
+      <p class="sub-dialog-desc" id="tab-order-desc">選擇要移動到的位置：</p>
+      <div class="tab-order-options" id="tab-order-options"></div>
+      <div class="settings-actions">
+        <button type="button" class="close-letter" id="cancel-tab-order">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保護密碼驗證彈框 -->
+  <div class="modal-overlay sub-modal-overlay" id="guard-verify-modal">
+    <form class="letter-paper sub-dialog-paper" id="guard-verify-form" role="dialog" aria-modal="true" aria-labelledby="guard-verify-title">
+      <div class="letter-title zh" id="guard-verify-title">🔐 輸入保護密碼</div>
+      <p class="sub-dialog-desc" id="guard-verify-desc">此操作受保護密碼限制，請輸入密碼確認：</p>
+      <div class="data-guard-input-row">
+        <input
+          type="password"
+          class="guard-pw-input"
+          id="guard-verify-input"
+          placeholder="輸入保護密碼（數字或字母）"
+          autocomplete="current-password"
+          aria-label="輸入保護密碼"
+          required
+        />
+        <button type="button" class="guard-eye-btn" id="btn-guard-verify-eye" title="顯示/隱藏密碼" aria-label="顯示或隱藏驗證密碼">👁️</button>
+      </div>
+      <div class="guard-error-msg" id="guard-verify-error" role="alert"></div>
+      <div class="settings-actions">
+        <button type="button" class="close-letter" id="cancel-guard-verify">取消</button>
+        <button type="submit" class="close-letter btn-primary" id="confirm-guard-verify">確認驗證</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 全域自訂確認彈框 -->
+  <div class="modal-overlay sub-modal-overlay" id="app-confirm-modal" style="z-index: 260;">
+    <div class="letter-paper sub-dialog-paper" role="alertdialog" aria-modal="true" aria-labelledby="app-confirm-title" aria-describedby="app-confirm-message">
+      <div class="letter-title zh" id="app-confirm-title">⚠️ 確認操作</div>
+      <p class="sub-dialog-desc" id="app-confirm-message" style="white-space: pre-line; line-height: 1.65; margin-top: 6px;"></p>
+      <div class="settings-actions">
+        <button type="button" class="close-letter" id="app-confirm-cancel">取消</button>
+        <button type="button" class="close-letter btn-primary" id="app-confirm-ok">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function setupRising() {
+      const field = document.getElementById("petal-field");
+      if (!field) return;
+      const DUST_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" fill="rgba(233,196,106,0.18)"/>
+        <circle cx="12" cy="12" r="5.5" fill="rgba(233,196,106,0.45)"/>
+        <circle cx="12" cy="12" r="2.4" fill="rgba(255,252,240,0.95)"/>
+      </svg>`;
+
+      for (let i = 0; i < 12; i++) {
+        const el = document.createElement("div");
+        el.className = "rising";
+        const size = 60 + Math.random() * 40;
+        el.style.width = size + "px";
+        el.style.height = size + "px";
+        el.style.left = (4 + Math.random() * 92) + "%";
+        el.style.animationDuration = (28 + Math.random() * 18) + "s";
+        el.style.animationDelay = (-Math.random() * 45) + "s";
+        el.innerHTML = DUST_SVG;
+        field.appendChild(el);
+      }
+    })();
+
+    const ShellUtils = (function () {
+      const confirmModal = document.getElementById("app-confirm-modal");
+      const confirmTitleEl = document.getElementById("app-confirm-title");
+      const confirmMsgEl = document.getElementById("app-confirm-message");
+      const confirmCancelBtn = document.getElementById("app-confirm-cancel");
+      const confirmOkBtn = document.getElementById("app-confirm-ok");
+      let confirmResolver = null;
+      let lastConfirmFocus = null;
+
+      function syncBodyScrollLock() {
+        const hasActiveModal = Boolean(document.querySelector(".modal-overlay.active"));
+        document.body.style.overflow = hasActiveModal ? "hidden" : "";
+      }
+
+      function settleConfirm(result) {
+        if (!confirmModal.classList.contains("active")) return;
+        confirmModal.classList.remove("active");
+        syncBodyScrollLock();
+        const resolver = confirmResolver;
+        confirmResolver = null;
+        if (lastConfirmFocus && typeof lastConfirmFocus.focus === "function") {
+          try { lastConfirmFocus.focus(); } catch (_) {}
+        }
+        lastConfirmFocus = null;
+        if (typeof resolver === "function") {
+          resolver(Boolean(result));
+        }
+      }
+
+      confirmCancelBtn.addEventListener("click", () => settleConfirm(false));
+      confirmOkBtn.addEventListener("click", () => settleConfirm(true));
+      confirmModal.addEventListener("click", (e) => {
+        if (e.target === confirmModal) settleConfirm(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && confirmModal.classList.contains("active")) {
+          e.stopImmediatePropagation();
+          settleConfirm(false);
+        }
+      }, true);
+
+      function confirm(message, options = {}) {
+        if (typeof confirmResolver === "function") {
+          settleConfirm(false);
+        }
+        const {
+          title = "⚠️ 確認操作",
+          okText = "確定",
+          cancelText = "取消",
+          danger = false
+        } = options;
+
+        confirmTitleEl.textContent = title;
+        confirmMsgEl.textContent = String(message ?? "");
+        confirmOkBtn.textContent = okText;
+        confirmCancelBtn.textContent = cancelText;
+        confirmOkBtn.classList.toggle("btn-danger", Boolean(danger));
+        confirmOkBtn.classList.toggle("btn-primary", !danger);
+
+        lastConfirmFocus = document.activeElement;
+        confirmModal.classList.add("active");
+        syncBodyScrollLock();
+        setTimeout(() => confirmOkBtn.focus(), 20);
+
+        return new Promise((resolve) => {
+          confirmResolver = resolve;
+        });
+      }
+
+      return {
+        pad2(n) {
+          return String(n).padStart(2, "0");
+        },
+        escapeHtml(str) {
+          return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        },
+        renderRichText(container, rawText, options = {}) {
+          if (!container) return;
+          const { stopLinkPropagation = false } = options;
+          container.innerHTML = "";
+          const normalized = String(rawText ?? "").replace(/<br\s*\/?>/gi, "\n");
+          const lines = normalized.split(/\r?\n/);
+          const urlRegex = /(https?:\/\/[^\s<>"'()[\]{}]+)/gi;
+
+          lines.forEach((line, lineIdx) => {
+            if (lineIdx > 0) {
+              container.appendChild(document.createElement("br"));
+            }
+            if (!line) return;
+
+            let lastIdx = 0;
+            urlRegex.lastIndex = 0;
+            let match;
+            while ((match = urlRegex.exec(line)) !== null) {
+              if (match.index > lastIdx) {
+                container.appendChild(document.createTextNode(line.slice(lastIdx, match.index)));
+              }
+              let rawUrl = match[0];
+              let trailing = "";
+              const trailMatch = rawUrl.match(/[，。、；：！？）】》」』.,;:!?)]+$/);
+              if (trailMatch) {
+                trailing = trailMatch[0];
+                rawUrl = rawUrl.slice(0, -trailing.length);
+              }
+
+              if (/^https?:\/\//i.test(rawUrl)) {
+                const a = document.createElement("a");
+                a.href = rawUrl;
+                a.textContent = rawUrl;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.className = "rich-inline-link";
+                if (stopLinkPropagation) {
+                  a.addEventListener("click", (e) => e.stopPropagation());
+                }
+                container.appendChild(a);
+              } else {
+                container.appendChild(document.createTextNode(rawUrl));
+              }
+
+              if (trailing) {
+                container.appendChild(document.createTextNode(trailing));
+              }
+              lastIdx = match.index + match[0].length;
+            }
+
+            if (lastIdx < line.length) {
+              container.appendChild(document.createTextNode(line.slice(lastIdx)));
+            }
+          });
+        },
+        syncBodyScrollLock,
+        confirm
+      };
+    })();
+
+    const SecretModal = (function () {
+      const modal = document.getElementById("secret-modal");
+      const titleEl = document.getElementById("letter-title");
+      const bodyEl = document.getElementById("letter-body");
+      const signEl = document.getElementById("letter-sign");
+      const closeBtn = document.getElementById("close-secret");
+      let lastFocused = null;
+
+      function open({ title = "A Little Note for You", note = "", noteSign = "" }) {
+        titleEl.textContent = title;
+        bodyEl.innerHTML = "";
+        const noteP = document.createElement("p");
+        ShellUtils.renderRichText(noteP, note, { stopLinkPropagation: true });
+        const waveP = document.createElement("p");
+        waveP.style.cssText = "margin-top:12px;font-size:0.88rem;color:var(--ink-muted);font-style:italic;";
+        waveP.textContent = "~~~~";
+        bodyEl.appendChild(noteP);
+        bodyEl.appendChild(waveP);
+
+        signEl.textContent = String(noteSign || "");
+        modal.classList.add("active");
+        ShellUtils.syncBodyScrollLock();
+        lastFocused = document.activeElement;
+        closeBtn.focus();
+      }
+
+      function close() {
+        modal.classList.remove("active");
+        ShellUtils.syncBodyScrollLock();
+        if (lastFocused) lastFocused.focus();
+      }
+
+      closeBtn.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("active")) close();
+      });
+
+      return { open, close };
+    })();
+
+    const BUILTIN_PAGE_DATA_SPECS = {
+      anniv: {
+        stores: ["anniversaries"],
+        kvKeys: ["annivSortMode", "annivPageSettings"]
+      }};
+
+    window.AppShell = {
+      db: window.AppDB,
+      modal: SecretModal,
+      utils: ShellUtils,
+      pages: {},
+      pageDataSpecs: { ...BUILTIN_PAGE_DATA_SPECS },
+      registerPage(id, lifecycle, dataSpec) {
+        this.pages[id] = lifecycle;
+        if (dataSpec && typeof dataSpec === "object") {
+          this.registerPageDataSpec(id, dataSpec);
+        }
+      },
+      registerPageDataSpec(id, spec) {
+        const prev = this.pageDataSpecs[id] || { stores: [], kvKeys: [] };
+        const stores = Array.from(new Set([...(prev.stores || []), ...(spec.stores || [])]));
+        const kvKeys = Array.from(new Set([...(prev.kvKeys || []), ...(spec.kvKeys || [])]));
+        this.pageDataSpecs[id] = { stores, kvKeys };
+      },
+      getPageDataSpec(id) {
+        return this.pageDataSpecs[id] || { stores: [], kvKeys: [] };
+      },
+      buildRouteHash(tabId, subTarget) {
+        if (!tabId) return "";
+        if (subTarget !== undefined && subTarget !== null && String(subTarget) !== "") {
+          return `#${encodeURIComponent(tabId)}/${encodeURIComponent(String(subTarget))}`;
+        }
+        return `#${encodeURIComponent(tabId)}`;
+      },
+      parseRouteHash(rawHash = location.hash) {
+        const cleaned = String(rawHash || "").replace(/^#/, "").trim();
+        if (!cleaned) return { tabId: null, subTarget: null, legacyOnlySub: false };
+
+        if (cleaned.includes("/")) {
+          const [rawTab, ...rest] = cleaned.split("/");
+          return {
+            tabId: decodeURIComponent(rawTab || "").trim().toLowerCase() || null,
+            subTarget: decodeURIComponent(rest.join("/") || "").trim() || null,
+            legacyOnlySub: false
+          };
+        }
+        if (cleaned.includes("#")) {
+          const [rawTab, ...rest] = cleaned.split("#");
+          return {
+            tabId: decodeURIComponent(rawTab || "").trim().toLowerCase() || null,
+            subTarget: decodeURIComponent(rest.join("#") || "").trim() || null,
+            legacyOnlySub: false
+          };
+        }
+
+        if (/^\d+$/.test(cleaned)) {
+          return {
+            tabId: null,
+            subTarget: cleaned,
+            legacyOnlySub: true
+          };
+        }
+
+        return {
+          tabId: decodeURIComponent(cleaned).trim().toLowerCase() || null,
+          subTarget: null,
+          legacyOnlySub: false
+        };
+      }
+    };
+
+    const DEFAULT_TABS = [
+      {
+        id: "anniv",
+        name: "紀念",
+        enabled: true,
+        order: 1,
+        type: "js",
+        entry: "./Anniv.js",
+        css: "./anniv.css"
+      }];
+
+    const DEFAULT_TAB_KV_KEY = "defaultTabId";
+    const DATA_GUARD_KV_KEY = "dataProtectionGuardV1";
+
+    const Router = (function () {
+      const topTabsEl = document.getElementById("top-tabs");
+      const appViewEl = document.getElementById("app-view");
+      const loadedScripts = new Set();
+      const loadedStyles = new Set();
+      let tabs = [];
+      let defaultTabId = "anniv";
+      let activeTabId = null;
+      let activeLifecycle = null;
+      let isInternalHashUpdate = false;
+      let isSwitching = false;
+
+      function loadStyle(href) {
+        if (!href || loadedStyles.has(href)) return Promise.resolve();
+        return new Promise((resolve) => {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = href;
+          link.onload = () => {
+            loadedStyles.add(href);
+            resolve();
+          };
+          link.onerror = () => resolve();
+          document.head.appendChild(link);
+        });
+      }
+
+      function loadScript(src) {
+        if (loadedScripts.has(src)) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = src;
+          s.onload = () => {
+            loadedScripts.add(src);
+            resolve();
+          };
+          s.onerror = () => reject(new Error(`無法載入腳本: ${src}`));
+          document.body.appendChild(s);
+        });
+      }
+
+      function renderTopTabs() {
+        topTabsEl.innerHTML = "";
+        const enabledTabs = tabs
+          .filter((t) => t.enabled)
+          .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+        enabledTabs.forEach((tab) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tab-btn" + (tab.id === activeTabId ? " active" : "");
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", String(tab.id === activeTabId));
+          btn.textContent = tab.name;
+          btn.addEventListener("click", () => switchTo(tab.id));
+          topTabsEl.appendChild(btn);
+        });
+      }
+
+      function resolveDefaultEnabledTab(enabledTabs) {
+        if (!enabledTabs.length) return null;
+        return (
+          enabledTabs.find((t) => t.id === defaultTabId) ||
+          enabledTabs[0]
+        );
+      }
+
+      async function switchTo(tabId, options = {}) {
+        if (isSwitching) return;
+        isSwitching = true;
+        try {
+          return await _switchToImpl(tabId, options);
+        } finally {
+          isSwitching = false;
+        }
+      }
+
+      async function _switchToImpl(tabId, options = {}) {
+        const { subTarget = null, syncHash = true } = options;
+        const enabledTabs = tabs
+          .filter((t) => t.enabled)
+          .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+        if (!enabledTabs.length) {
+          releaseActivePage(true);
+          activeTabId = null;
+          renderTopTabs();
+          appViewEl.innerHTML = `<div class="empty-state">目前所有分頁皆已關閉，<br>請點擊右上角「⚙️ 系統」開啟分頁。</div>`;
+          return;
+        }
+
+        const matchedById = tabId
+          ? enabledTabs.find((t) => t.id.toLowerCase() === String(tabId).toLowerCase())
+          : null;
+        const target = matchedById || resolveDefaultEnabledTab(enabledTabs);
+
+        if (target.type === "external") {
+          window.open(target.entry, "_blank", "noopener,noreferrer");
+          return;
+        }
+
+        if (
+          activeTabId === target.id &&
+          activeLifecycle &&
+          typeof activeLifecycle.onRouteTarget === "function" &&
+          subTarget
+        ) {
+          if (syncHash) {
+            isInternalHashUpdate = true;
+            history.replaceState(null, "", window.AppShell.buildRouteHash(target.id, subTarget));
+            setTimeout(() => { isInternalHashUpdate = false; }, 0);
+          }
+          activeLifecycle.onRouteTarget(subTarget);
+          return;
+        }
+
+        if (
+          activeTabId &&
+          activeTabId !== target.id &&
+          activeLifecycle &&
+          typeof activeLifecycle.beforeLeave === "function"
+        ) {
+          const allowLeave = await activeLifecycle.beforeLeave();
+          if (!allowLeave) {
+            if (!syncHash) {
+              const restoreHash = window.AppShell.buildRouteHash(activeTabId, null);
+              isInternalHashUpdate = true;
+              history.replaceState(null, "", restoreHash);
+              setTimeout(() => { isInternalHashUpdate = false; }, 0);
+            }
+            return;
+          }
+        }
+
+        releaseActivePage();
+        activeTabId = target.id;
+        renderTopTabs();
+
+        try {
+          await window.AppDB.put("kv", { key: "activeTabId", value: target.id });
+        } catch (_) {}
+
+        if (syncHash) {
+          const nextHash = window.AppShell.buildRouteHash(target.id, subTarget);
+          if (location.hash !== nextHash) {
+            isInternalHashUpdate = true;
+            history.replaceState(null, "", nextHash);
+            setTimeout(() => { isInternalHashUpdate = false; }, 0);
+          }
+        }
+
+        if (target.type === "js") {
+          try {
+            if (target.css) await loadStyle(target.css);
+            await loadScript(target.entry);
+            const page = window.AppShell.pages[target.id];
+            if (page && typeof page.mount === "function") {
+              activeLifecycle = page;
+              await page.mount(appViewEl, window.AppShell, { initialTarget: subTarget });
+            } else {
+              appViewEl.innerHTML = `<div class="empty-state">分頁「${ShellUtils.escapeHtml(target.name)}」尚未註冊掛載介面。</div>`;
+            }
+          } catch (err) {
+            activeLifecycle = null;
+            appViewEl.innerHTML = `
+              <div class="empty-state">
+                分頁「${ShellUtils.escapeHtml(target.name)}」載入失敗：<br>${ShellUtils.escapeHtml(err?.message || "未知錯誤")}
+                <div style="margin-top:14px;">
+                  <button type="button" class="close-letter btn-primary" onclick="window.location.replace(window.location.pathname + window.location.search)">重新初始化</button>
+                </div>
+              </div>`;
+          }
+        } else if (target.type === "iframe") {
+          const wrap = document.createElement("div");
+          wrap.className = "ext-frame-wrap";
+          const iframe = document.createElement("iframe");
+          iframe.src = target.entry;
+          iframe.title = target.name;
+          wrap.appendChild(iframe);
+          appViewEl.appendChild(wrap);
+        }
+      }
+
+      function releaseActivePage(clearContainer = true) {
+        const prevLifecycle = activeLifecycle;
+        activeLifecycle = null;
+        if (prevLifecycle && typeof prevLifecycle.unmount === "function") {
+          try {
+            prevLifecycle.unmount();
+          } catch (_) {}
+        }
+        if (clearContainer && appViewEl) {
+          appViewEl.innerHTML = "";
+        }
+        document.body.style.overflow = "";
+      }
+
+      async function reloadActivePage() {
+        if (!activeTabId) return;
+        const parsed = window.AppShell.parseRouteHash(location.hash);
+        const sub = parsed.tabId === activeTabId ? parsed.subTarget : null;
+        const curId = activeTabId;
+        releaseActivePage(true);
+        activeTabId = null;
+        await switchTo(curId, { subTarget: sub, syncHash: false });
+      }
+
+      async function init() {
+        try {
+          let stored = await window.AppDB.getAll("tabs");
+          if (!stored.length) {
+            await window.AppDB.bulkPut("tabs", DEFAULT_TABS);
+            stored = [...DEFAULT_TABS];
+          }
+          tabs = stored.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+          const savedDefault = await window.AppDB.get("kv", DEFAULT_TAB_KV_KEY);
+          if (savedDefault && typeof savedDefault.value === "string" && tabs.some((t) => t.id === savedDefault.value)) {
+            defaultTabId = savedDefault.value;
+          } else {
+            defaultTabId = tabs[0]?.id || "anniv";
+            await window.AppDB.put("kv", { key: DEFAULT_TAB_KV_KEY, value: defaultTabId });
+          }
+
+          const parsed = window.AppShell.parseRouteHash(location.hash);
+          if (parsed.tabId) {
+            const matched = tabs.find((t) => t.enabled && t.id.toLowerCase() === parsed.tabId);
+            if (matched) {
+              await switchTo(matched.id, { subTarget: parsed.subTarget, syncHash: true });
+            } else {
+              await switchTo(defaultTabId, { syncHash: true });
+            }
+          } else if (parsed.legacyOnlySub && parsed.subTarget) {
+            await switchTo(defaultTabId, { subTarget: parsed.subTarget, syncHash: true });
+          } else {
+            await switchTo(defaultTabId, { syncHash: true });
+          }
+        } catch (err) {
+          appViewEl.innerHTML = `
+            <div class="empty-state">
+              本機資料庫初始化異常，可能仍有舊分頁連線尚未釋放：<br>${ShellUtils.escapeHtml(err?.message || "未知錯誤")}
+              <div style="margin-top:14px;">
+                <button type="button" class="close-letter btn-primary" onclick="window.location.replace(window.location.pathname + window.location.search)">重新載入</button>
+              </div>
+            </div>`;
+        }
+
+        window.addEventListener("hashchange", async () => {
+          if (isInternalHashUpdate) return;
+          if (window.AppDB.isResetting && window.AppDB.isResetting()) return;
+          const next = window.AppShell.parseRouteHash(location.hash);
+          if (next.tabId) {
+            const matched = tabs.find((t) => t.enabled && t.id.toLowerCase() === next.tabId);
+            if (matched) {
+              await switchTo(matched.id, { subTarget: next.subTarget, syncHash: false });
+            }
+          } else if (next.legacyOnlySub && next.subTarget && activeTabId) {
+            await switchTo(activeTabId, { subTarget: next.subTarget, syncHash: true });
+          }
+        });
+      }
+
+      function getTabs() {
+        return tabs
+          .slice()
+          .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+          .map((t) => ({ ...t }));
+      }
+
+      function getDefaultTabId() {
+        return defaultTabId;
+      }
+
+      function getActiveTabId() {
+        return activeTabId;
+      }
+
+      async function saveTabSettings(updatedList, nextDefaultId, deletedIds = []) {
+        const normalized = updatedList.map((t, idx) => ({ ...t, order: idx + 1 }));
+        for (const delId of deletedIds) {
+          await window.AppDB.remove("tabs", delId);
+        }
+        if (normalized.length) {
+          await window.AppDB.bulkPut("tabs", normalized);
+        }
+        tabs = normalized;
+
+        if (nextDefaultId && tabs.some((t) => t.id === nextDefaultId)) {
+          defaultTabId = nextDefaultId;
+        } else {
+          defaultTabId = tabs.find((t) => t.enabled)?.id || tabs[0]?.id || "";
+        }
+        await window.AppDB.put("kv", { key: DEFAULT_TAB_KV_KEY, value: defaultTabId });
+
+        const currentStillEnabled = tabs.some((t) => t.id === activeTabId && t.enabled);
+        if (!currentStillEnabled) {
+          await switchTo(defaultTabId, { syncHash: true });
+        } else {
+          renderTopTabs();
+        }
+      }
+
+      return {
+        init,
+        switchTo,
+        releaseActivePage,
+        reloadActivePage,
+        getTabs,
+        getDefaultTabId,
+        getActiveTabId,
+        saveTabSettings
+      };
+    })();
+
+    (function setupSettingsModal() {
+      const modal = document.getElementById("settings-modal");
+      const openBtn = document.getElementById("open-settings");
+      const sysMenuBtns = Array.from(modal.querySelectorAll(".sys-menu-btn"));
+      const sysPanels = Array.from(modal.querySelectorAll(".sys-panel"));
+
+      const listEl = document.getElementById("settings-list");
+      const cancelBtn = document.getElementById("cancel-settings");
+      const saveBtn = document.getElementById("save-settings");
+
+      const tabOrderModal = document.getElementById("tab-order-modal");
+      const tabOrderDescEl = document.getElementById("tab-order-desc");
+      const tabOrderOptionsEl = document.getElementById("tab-order-options");
+      const cancelTabOrderBtn = document.getElementById("cancel-tab-order");
+
+      const toggleGuardBtn = document.getElementById("btn-toggle-guard");
+      const guardSetupEl = document.getElementById("data-guard-setup");
+      const guardSetupInput = document.getElementById("guard-setup-input");
+      const guardSetupEyeBtn = document.getElementById("btn-guard-setup-eye");
+      const saveGuardPwBtn = document.getElementById("btn-save-guard-pw");
+      const guardSetupErrorEl = document.getElementById("guard-setup-error");
+
+      const dataTotalSizeEl = document.getElementById("data-total-size");
+      const dataIdbMetaEl = document.getElementById("data-idb-meta");
+      const dataLsMetaEl = document.getElementById("data-ls-meta");
+      const clearIdbBtn = document.getElementById("btn-clear-idb");
+      const clearLsBtn = document.getElementById("btn-clear-ls");
+      const dataPagesListEl = document.getElementById("data-pages-list");
+      const exportGlobalBtn = document.getElementById("btn-export-global");
+      const clearGlobalBtn = document.getElementById("btn-clear-global");
+      const closeDataBtn = document.getElementById("close-settings-data");
+      const closeVersionBtn = document.getElementById("close-settings-version");
+
+      const guardVerifyModal = document.getElementById("guard-verify-modal");
+      const guardVerifyForm = document.getElementById("guard-verify-form");
+      const guardVerifyDescEl = document.getElementById("guard-verify-desc");
+      const guardVerifyInput = document.getElementById("guard-verify-input");
+      const guardVerifyEyeBtn = document.getElementById("btn-guard-verify-eye");
+      const guardVerifyErrorEl = document.getElementById("guard-verify-error");
+      const cancelGuardVerifyBtn = document.getElementById("cancel-guard-verify");
+
+      let activeSysTab = "tabs";
+      let draftTabs = [];
+      let draftDefaultTabId = "";
+      let deletedTabIds = [];
+      let dragSourceIndex = null;
+      let orderingTabId = null;
+      let pendingGuardResolver = null;
+
+      let guardState = {
+        enabled: false,
+        hasPassword: false,
+        salt: "",
+        hash: ""
+      };
+      let setupPanelExpanded = false;
+
+      function generateSalt() {
+        const arr = new Uint8Array(12);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function hashPassword(password, salt) {
+        const raw = `${salt}:${password}`;
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode(raw);
+          const digest = await window.crypto.subtle.digest("SHA-256", buf);
+          return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        let h = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+          h ^= raw.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return `fnv1a_${(h >>> 0).toString(16)}`;
+      }
+
+      async function loadGuardState() {
+        try {
+          const saved = await window.AppDB.get("kv", DATA_GUARD_KV_KEY);
+          if (saved && saved.value && typeof saved.value === "object") {
+            const v = saved.value;
+            const hasPw = Boolean(v.salt && v.hash);
+            guardState = {
+              enabled: Boolean(v.enabled && hasPw),
+              hasPassword: hasPw,
+              salt: hasPw ? String(v.salt) : "",
+              hash: hasPw ? String(v.hash) : ""
+            };
+            return;
+          }
+        } catch (_) {}
+        guardState = { enabled: false, hasPassword: false, salt: "", hash: "" };
+      }
+
+      async function persistGuardState() {
+        await window.AppDB.put("kv", {
+          key: DATA_GUARD_KV_KEY,
+          value: { ...guardState }
+        });
+      }
+
+      function renderGuardUI() {
+        toggleGuardBtn.setAttribute("aria-pressed", String(guardState.enabled));
+        if (guardState.enabled) {
+          toggleGuardBtn.textContent = "已啟用";
+          toggleGuardBtn.classList.add("is-enabled");
+        } else {
+          toggleGuardBtn.textContent = "已停用";
+          toggleGuardBtn.classList.remove("is-enabled");
+        }
+
+        guardSetupEl.hidden = !setupPanelExpanded && !guardState.enabled;
+        if (guardState.enabled) {
+          guardSetupEl.hidden = false;
+        }
+      }
+
+      function promptGuardVerification(actionLabel) {
+        if (!guardState.enabled || !guardState.hasPassword) {
+          return Promise.resolve(true);
+        }
+        return new Promise((resolve) => {
+          pendingGuardResolver = resolve;
+          guardVerifyDescEl.textContent = `「${actionLabel}」受保護密碼保護，請輸入密碼：`;
+          guardVerifyInput.type = "password";
+          guardVerifyEyeBtn.textContent = "👁️";
+          guardVerifyInput.value = "";
+          guardVerifyErrorEl.textContent = "";
+          guardVerifyModal.classList.add("active");
+          setTimeout(() => guardVerifyInput.focus(), 20);
+        });
+      }
+
+      function closeGuardVerifyModal(verified = false) {
+        guardVerifyModal.classList.remove("active");
+        guardVerifyInput.value = "";
+        guardVerifyErrorEl.textContent = "";
+        const resolver = pendingGuardResolver;
+        pendingGuardResolver = null;
+        if (typeof resolver === "function") {
+          resolver(verified);
+        }
+      }
+
+      guardVerifyEyeBtn.addEventListener("click", () => {
+        const isPw = guardVerifyInput.type === "password";
+        guardVerifyInput.type = isPw ? "text" : "password";
+        guardVerifyEyeBtn.textContent = isPw ? "🙈" : "👁️";
+      });
+
+      guardSetupEyeBtn.addEventListener("click", () => {
+        const isPw = guardSetupInput.type === "password";
+        guardSetupInput.type = isPw ? "text" : "password";
+        guardSetupEyeBtn.textContent = isPw ? "🙈" : "👁️";
+      });
+
+      cancelGuardVerifyBtn.addEventListener("click", () => closeGuardVerifyModal(false));
+      guardVerifyModal.addEventListener("click", (e) => {
+        if (e.target === guardVerifyModal) closeGuardVerifyModal(false);
+      });
+
+      guardVerifyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inputVal = guardVerifyInput.value;
+        if (!inputVal) {
+          guardVerifyErrorEl.textContent = "請輸入保護密碼。";
+          return;
+        }
+        const computed = await hashPassword(inputVal, guardState.salt);
+        if (computed === guardState.hash) {
+          closeGuardVerifyModal(true);
+        } else {
+          guardVerifyErrorEl.textContent = "保護密碼不正確，請重新輸入。";
+          guardVerifyInput.select();
+        }
+      });
+
+      toggleGuardBtn.addEventListener("click", async () => {
+        guardSetupErrorEl.textContent = "";
+        if (!guardState.enabled) {
+          setupPanelExpanded = true;
+          renderGuardUI();
+          if (guardState.hasPassword && !guardSetupInput.value.trim()) {
+            guardState.enabled = true;
+            await persistGuardState();
+            renderGuardUI();
+          } else {
+            guardSetupInput.focus();
+          }
+          return;
+        }
+
+        const ok = await promptGuardVerification("關閉保護密碼");
+        if (!ok) return;
+        guardState.enabled = false;
+        setupPanelExpanded = false;
+        guardSetupInput.value = "";
+        await persistGuardState();
+        renderGuardUI();
+      });
+
+      saveGuardPwBtn.addEventListener("click", async () => {
+        guardSetupErrorEl.textContent = "";
+        const rawPw = guardSetupInput.value.trim();
+        if (!rawPw) {
+          guardSetupErrorEl.textContent = "請輸入至少 1 個數字或字母作為保護密碼。";
+          guardSetupInput.focus();
+          return;
+        }
+        if (guardState.enabled && guardState.hasPassword) {
+          const verified = await promptGuardVerification("更新保護密碼");
+          if (!verified) return;
+        }
+        const salt = generateSalt();
+        const hash = await hashPassword(rawPw, salt);
+        guardState = {
+          enabled: true,
+          hasPassword: true,
+          salt,
+          hash
+        };
+        guardSetupInput.value = "";
+        setupPanelExpanded = true;
+        await persistGuardState();
+        renderGuardUI();
+      });
+
+      function switchSysMenu(tabName) {
+        activeSysTab = tabName;
+        sysMenuBtns.forEach((btn) => {
+          const isAct = btn.dataset.sysTab === tabName;
+          btn.classList.toggle("is-active", isAct);
+          btn.setAttribute("aria-selected", String(isAct));
+        });
+        sysPanels.forEach((panel) => {
+          panel.classList.toggle("is-active", panel.dataset.sysPanel === tabName);
+        });
+        if (tabName === "data") {
+          loadGuardState().then(() => {
+            renderGuardUI();
+            refreshDataStats();
+          });
+        }
+      }
+
+      sysMenuBtns.forEach((btn) => {
+        btn.addEventListener("click", () => switchSysMenu(btn.dataset.sysTab));
+      });
+
+      function syncDraftInputs() {
+        const rows = Array.from(listEl.querySelectorAll(".setting-row"));
+        rows.forEach((row) => {
+          const item = draftTabs.find((t) => t.id === row.dataset.tabId);
+          if (!item) return;
+          const rawName = row.querySelector(".setting-name-input").value.trim();
+          item.name = rawName || item.name;
+        });
+      }
+
+      function moveDraftTab(fromIdx, toIdx) {
+        if (
+          fromIdx === null ||
+          toIdx === null ||
+          fromIdx === toIdx ||
+          fromIdx < 0 ||
+          toIdx < 0 ||
+          fromIdx >= draftTabs.length ||
+          toIdx >= draftTabs.length
+        ) {
+          return;
+        }
+        syncDraftInputs();
+        const [moved] = draftTabs.splice(fromIdx, 1);
+        draftTabs.splice(toIdx, 0, moved);
+        renderTabRows();
+      }
+
+      function moveDraftTabAfter(tabId, targetAfterTabId) {
+        syncDraftInputs();
+        const fromIdx = draftTabs.findIndex((t) => t.id === tabId);
+        if (fromIdx < 0) return;
+        const [moved] = draftTabs.splice(fromIdx, 1);
+        if (targetAfterTabId === "__FIRST__") {
+          draftTabs.unshift(moved);
+        } else if (targetAfterTabId === "__LAST__") {
+          draftTabs.push(moved);
+        } else {
+          const afterIdx = draftTabs.findIndex((t) => t.id === targetAfterTabId);
+          if (afterIdx >= 0) {
+            draftTabs.splice(afterIdx + 1, 0, moved);
+          } else {
+            draftTabs.push(moved);
+          }
+        }
+        renderTabRows();
+      }
+
+      function openTabOrderModal(tabId) {
+        syncDraftInputs();
+        const idx = draftTabs.findIndex((t) => t.id === tabId);
+        if (idx < 0 || draftTabs.length <= 1) return;
+        orderingTabId = tabId;
+        const tab = draftTabs[idx];
+        tabOrderDescEl.textContent = `將「${tab.name}」移動到：`;
+        tabOrderOptionsEl.innerHTML = "";
+
+        const firstBtn = document.createElement("button");
+        firstBtn.type = "button";
+        firstBtn.className = "tab-order-choice";
+        firstBtn.textContent = "⬆️ 移至最前";
+        firstBtn.disabled = idx === 0;
+        firstBtn.addEventListener("click", () => {
+          moveDraftTabAfter(tabId, "__FIRST__");
+          closeTabOrderModal();
+        });
+        tabOrderOptionsEl.appendChild(firstBtn);
+
+        draftTabs.forEach((otherTab, otherIdx) => {
+          if (otherTab.id === tabId) return;
+          const opt = document.createElement("button");
+          opt.type = "button";
+          opt.className = "tab-order-choice";
+          opt.textContent = `↳ 放在「${otherTab.name}」之後`;
+          opt.disabled = idx === otherIdx + 1;
+          opt.addEventListener("click", () => {
+            moveDraftTabAfter(tabId, otherTab.id);
+            closeTabOrderModal();
+          });
+          tabOrderOptionsEl.appendChild(opt);
+        });
+
+        const lastBtn = document.createElement("button");
+        lastBtn.type = "button";
+        lastBtn.className = "tab-order-choice";
+        lastBtn.textContent = "⬇️ 移至最後";
+        lastBtn.disabled = idx === draftTabs.length - 1;
+        lastBtn.addEventListener("click", () => {
+          moveDraftTabAfter(tabId, "__LAST__");
+          closeTabOrderModal();
+        });
+        tabOrderOptionsEl.appendChild(lastBtn);
+
+        tabOrderModal.classList.add("active");
+      }
+
+      function closeTabOrderModal() {
+        orderingTabId = null;
+        tabOrderModal.classList.remove("active");
+      }
+
+      cancelTabOrderBtn.addEventListener("click", closeTabOrderModal);
+      tabOrderModal.addEventListener("click", (e) => {
+        if (e.target === tabOrderModal) closeTabOrderModal();
+      });
+
+      function renderTabRows() {
+        listEl.innerHTML = "";
+        if (!draftTabs.length) {
+          listEl.innerHTML = `<div class="settings-empty-tip">目前沒有任何分頁。</div>`;
+          return;
+        }
+
+        draftTabs.forEach((tab, idx) => {
+          const isDefault = tab.id === draftDefaultTabId;
+          const isVisible = Boolean(tab.enabled);
+
+          const row = document.createElement("div");
+          row.className =
+            "setting-row" +
+            (isDefault ? " is-default-home" : "") +
+            (!isVisible ? " is-hidden-tab" : "");
+          row.dataset.tabId = tab.id;
+          row.dataset.index = String(idx);
+          row.draggable = true;
+
+          row.addEventListener("dragstart", (e) => {
+            if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON")) {
+              e.preventDefault();
+              return;
+            }
+            dragSourceIndex = idx;
+            row.classList.add("is-dragging");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(idx));
+            }
+          });
+
+          row.addEventListener("dragend", () => {
+            dragSourceIndex = null;
+            listEl.querySelectorAll(".setting-row").forEach((el) => {
+              el.classList.remove("is-dragging", "is-drag-over-top", "is-drag-over-bottom");
+            });
+          });
+
+          row.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (dragSourceIndex === null || dragSourceIndex === idx) return;
+            const rect = row.getBoundingClientRect();
+            const isTopHalf = e.clientY < rect.top + rect.height / 2;
+            row.classList.toggle("is-drag-over-top", isTopHalf);
+            row.classList.toggle("is-drag-over-bottom", !isTopHalf);
+          });
+
+          row.addEventListener("dragleave", () => {
+            row.classList.remove("is-drag-over-top", "is-drag-over-bottom");
+          });
+
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            row.classList.remove("is-drag-over-top", "is-drag-over-bottom");
+            if (dragSourceIndex === null || dragSourceIndex === idx) return;
+            const rect = row.getBoundingClientRect();
+            const isTopHalf = e.clientY < rect.top + rect.height / 2;
+            let targetIdx = isTopHalf ? idx : idx + 1;
+            if (dragSourceIndex < targetIdx) targetIdx -= 1;
+            moveDraftTab(dragSourceIndex, targetIdx);
+          });
+
+          const handle = document.createElement("span");
+          handle.className = "drag-handle";
+          handle.textContent = "⠿";
+          handle.title = "按住上下拖曳調整分頁順序";
+          handle.setAttribute("aria-label", "拖曳排序把手");
+
+          const nameWrap = document.createElement("div");
+          nameWrap.className = "setting-name-wrap";
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "setting-name-input";
+          input.value = tab.name;
+          input.placeholder = "分頁顯示名稱";
+          input.setAttribute("aria-label", `${tab.name} 分頁顯示名稱`);
+
+          nameWrap.appendChild(input);
+
+          const actionsCol = document.createElement("div");
+          actionsCol.className = "tab-row-icons";
+
+          const moveBtn = document.createElement("button");
+          moveBtn.type = "button";
+          moveBtn.className = "tab-icon-btn";
+          moveBtn.textContent = "↕️";
+          moveBtn.title = "開啟排序彈框調整分頁位置";
+          moveBtn.setAttribute("aria-label", `調整「${tab.name}」位置`);
+          moveBtn.disabled = draftTabs.length <= 1;
+          moveBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openTabOrderModal(tab.id);
+          });
+
+          const homeBtn = document.createElement("button");
+          homeBtn.type = "button";
+          homeBtn.className = "tab-icon-btn is-home" + (isDefault ? " is-active" : "");
+          homeBtn.textContent = "🏠";
+          homeBtn.title = isDefault ? "目前為默認首頁" : "設為啟動時的默認首頁";
+          homeBtn.setAttribute("aria-label", isDefault ? "目前為默認首頁" : `將「${tab.name}」設為默認首頁`);
+          homeBtn.addEventListener("click", () => {
+            syncDraftInputs();
+            draftDefaultTabId = tab.id;
+            tab.enabled = true;
+            renderTabRows();
+          });
+
+          const visBtn = document.createElement("button");
+          visBtn.type = "button";
+          visBtn.className = "tab-icon-btn is-vis" + (isVisible ? " is-visible" : " is-hidden");
+          visBtn.textContent = isVisible ? "👁️" : "🙈";
+          visBtn.title = isVisible ? "顯示中（點擊隱藏此分頁）" : "已隱藏（點擊顯示此分頁）";
+          visBtn.setAttribute("aria-label", isVisible ? `隱藏「${tab.name}」` : `顯示「${tab.name}」`);
+          visBtn.addEventListener("click", () => {
+            syncDraftInputs();
+            tab.enabled = !tab.enabled;
+            renderTabRows();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "tab-icon-btn is-danger";
+          delBtn.textContent = "🗑️";
+          delBtn.title = `刪除「${tab.name}」分頁`;
+          delBtn.setAttribute("aria-label", `刪除 ${tab.name} 分頁`);
+          delBtn.disabled = draftTabs.length <= 1;
+          delBtn.addEventListener("click", async () => {
+            if (draftTabs.length <= 1) return;
+            syncDraftInputs();
+            const verified = await promptGuardVerification(`刪除分頁「${tab.name}」`);
+            if (!verified) return;
+            const ok = await ShellUtils.confirm(
+              `確定要刪除分頁「${tab.name}」嗎？\n（儲存設定後生效；分頁資料可在「數據」菜單單獨清理或導出）`,
+              { title: "🗑️ 刪除分頁", okText: "確認刪除", danger: true }
+            );
+            if (!ok) return;
+            deletedTabIds.push(tab.id);
+            draftTabs = draftTabs.filter((t) => t.id !== tab.id);
+            if (draftDefaultTabId === tab.id) {
+              draftDefaultTabId = draftTabs.find((t) => t.enabled)?.id || draftTabs[0]?.id || "";
+            }
+            renderTabRows();
+          });
+
+          actionsCol.appendChild(moveBtn);
+          actionsCol.appendChild(homeBtn);
+          actionsCol.appendChild(visBtn);
+          actionsCol.appendChild(delBtn);
+
+          row.appendChild(handle);
+          row.appendChild(nameWrap);
+          row.appendChild(actionsCol);
+          listEl.appendChild(row);
+        });
+      }
+
+      function measureBytes(obj) {
+        try {
+          const json = typeof obj === "string" ? obj : JSON.stringify(obj);
+          return new Blob([json]).size;
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)}KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)}MB`;
+      }
+
+      function downloadJsonFile(payload, filename) {
+        const text = JSON.stringify(payload, null, 2);
+        const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function getDateStamp() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+      }
+
+      async function collectPageDataSnapshot(tab) {
+        const spec = window.AppShell.getPageDataSpec(tab.id);
+        const storesData = {};
+        let recordCount = 0;
+
+        for (const storeName of spec.stores || []) {
+          try {
+            const rows = await window.AppDB.getAll(storeName);
+            storesData[storeName] = rows;
+            recordCount += rows.length;
+          } catch (_) {
+            storesData[storeName] = [];
+          }
+        }
+
+        const kvData = {};
+        for (const kvKey of spec.kvKeys || []) {
+          try {
+            const entry = await window.AppDB.get("kv", kvKey);
+            if (entry !== undefined) {
+              kvData[kvKey] = entry.value;
+            }
+          } catch (_) {}
+        }
+
+        const bytes = measureBytes({ tab, stores: storesData, kv: kvData });
+        return {
+          tab,
+          spec,
+          stores: storesData,
+          kv: kvData,
+          recordCount,
+          bytes
+        };
+      }
+
+      async function refreshDataStats() {
+        dataTotalSizeEl.textContent = "計算中...";
+        dataIdbMetaEl.textContent = "計算中...";
+        dataLsMetaEl.textContent = "計算中...";
+        dataPagesListEl.innerHTML = "";
+
+        const allTabs = Router.getTabs();
+        const storeNames = await window.AppDB.listStoreNames();
+
+        let idbTotalBytes = 0;
+        let idbTotalRecords = 0;
+        for (const sName of storeNames) {
+          const rows = await window.AppDB.getAll(sName);
+          idbTotalRecords += rows.length;
+          idbTotalBytes += measureBytes(rows);
+        }
+
+        let lsBytes = 0;
+        let lsCount = 0;
+        try {
+          lsCount = localStorage.length;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            const v = localStorage.getItem(k);
+            lsBytes += measureBytes(k) + measureBytes(v);
+          }
+        } catch (_) {}
+
+        const grandTotal = idbTotalBytes + lsBytes;
+        dataTotalSizeEl.textContent = formatBytes(grandTotal);
+        dataIdbMetaEl.textContent = `${formatBytes(idbTotalBytes)} · ${idbTotalRecords}筆`;
+        dataLsMetaEl.textContent = `${formatBytes(lsBytes)} · ${lsCount}筆`;
+
+        if (!allTabs.length) {
+          dataPagesListEl.innerHTML = `<div class="settings-empty-tip">目前沒有可顯示的分頁。</div>`;
+          return;
+        }
+
+        for (const tab of allTabs) {
+          const snap = await collectPageDataSnapshot(tab);
+          const row = document.createElement("div");
+          row.className = "data-page-row is-compact";
+
+          const summary = document.createElement("div");
+          summary.className = "data-page-summary";
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "data-page-name";
+          nameSpan.textContent = tab.name;
+
+          const sizeSpan = document.createElement("span");
+          sizeSpan.className = "data-page-size";
+          sizeSpan.textContent = formatBytes(snap.bytes);
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "data-page-count";
+          countSpan.textContent = `資料: ${snap.recordCount}筆`;
+
+          summary.appendChild(nameSpan);
+          summary.appendChild(sizeSpan);
+          summary.appendChild(countSpan);
+
+          const btns = document.createElement("div");
+          btns.className = "data-page-btns";
+
+          const exportBtn = document.createElement("button");
+          exportBtn.type = "button";
+          exportBtn.className = "data-mini-btn is-export";
+          exportBtn.textContent = "導出";
+          exportBtn.title = `導出「${tab.name}」分頁數據`;
+          exportBtn.addEventListener("click", async () => {
+            const latestSnap = await collectPageDataSnapshot(tab);
+            const payload = {
+              schema: "StoriesBeginBackup",
+              schemaVersion: 2,
+              scope: "page",
+              tabId: tab.id,
+              tabName: tab.name,
+              exportedAt: new Date().toISOString(),
+              app: {
+                dbName: window.AppDB.name,
+                dbVersion: window.AppDB.version
+              },
+              data: {
+                tab: latestSnap.tab,
+                stores: latestSnap.stores,
+                kv: latestSnap.kv
+              }
+            };
+            downloadJsonFile(payload, `tab-${tab.id}-${getDateStamp()}.json`);
+          });
+
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "data-mini-btn is-danger";
+          clearBtn.textContent = "清除";
+          clearBtn.title = `清除「${tab.name}」分頁數據`;
+          clearBtn.addEventListener("click", async () => {
+            const verified = await promptGuardVerification(`清除「${tab.name}」分頁數據`);
+            if (!verified) return;
+
+            const ok = await ShellUtils.confirm(
+              `確定要清除分頁「${tab.name}」的所有數據嗎？\n這會清空該分頁的卡片/內容與分頁專屬設定（不會刪除分頁本身），且無法復原。`,
+              { title: "🗑️ 清除分頁數據", okText: "確認清除", danger: true }
+            );
+            if (!ok) return;
+
+            const spec = window.AppShell.getPageDataSpec(tab.id);
+            for (const storeName of spec.stores || []) {
+              await window.AppDB.clearStore(storeName);
+            }
+            for (const kvKey of spec.kvKeys || []) {
+              await window.AppDB.remove("kv", kvKey);
+            }
+
+            if (Router.getActiveTabId() === tab.id) {
+              await Router.reloadActivePage();
+            }
+            await refreshDataStats();
+          });
+
+          btns.appendChild(exportBtn);
+          btns.appendChild(clearBtn);
+
+          row.appendChild(summary);
+          row.appendChild(btns);
+          dataPagesListEl.appendChild(row);
+        }
+
+        const SYSTEM_KV_KEYS = new Set([DEFAULT_TAB_KV_KEY, DATA_GUARD_KV_KEY, "activeTabId"]);
+        const claimedStores = new Set(["tabs", "kv"]);
+        const claimedKvKeys = new Set(SYSTEM_KV_KEYS);
+
+        for (const tab of allTabs) {
+          const spec = window.AppShell.getPageDataSpec(tab.id);
+          (spec.stores || []).forEach((s) => claimedStores.add(s));
+          (spec.kvKeys || []).forEach((k) => claimedKvKeys.add(k));
+        }
+
+        const orphanStores = storeNames.filter((s) => !claimedStores.has(s));
+        const allKvEntries = await window.AppDB.getAll("kv");
+        const orphanKvEntries = allKvEntries.filter((entry) => entry && !claimedKvKeys.has(entry.key));
+
+        let orphanCount = 0;
+        let orphanBytes = 0;
+        const orphanStoreData = {};
+
+        for (const sName of orphanStores) {
+          const rows = await window.AppDB.getAll(sName);
+          if (rows.length) {
+            orphanStoreData[sName] = rows;
+            orphanCount += rows.length;
+            orphanBytes += measureBytes(rows);
+          }
+        }
+        if (orphanKvEntries.length) {
+          orphanCount += orphanKvEntries.length;
+          orphanBytes += measureBytes(orphanKvEntries);
+        }
+
+        if (orphanCount > 0) {
+          const orphanRow = document.createElement("div");
+          orphanRow.className = "data-page-row is-compact";
+
+          const summary = document.createElement("div");
+          summary.className = "data-page-summary";
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "data-page-name";
+          nameSpan.textContent = "未歸類 / 已刪分頁";
+
+          const sizeSpan = document.createElement("span");
+          sizeSpan.className = "data-page-size";
+          sizeSpan.textContent = formatBytes(orphanBytes);
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "data-page-count";
+          countSpan.textContent = `資料: ${orphanCount}筆`;
+
+          summary.appendChild(nameSpan);
+          summary.appendChild(sizeSpan);
+          summary.appendChild(countSpan);
+
+          const btns = document.createElement("div");
+          btns.className = "data-page-btns";
+
+          const exportOrphanBtn = document.createElement("button");
+          exportOrphanBtn.type = "button";
+          exportOrphanBtn.className = "data-mini-btn is-export";
+          exportOrphanBtn.textContent = "導出";
+          exportOrphanBtn.title = "導出未歸類或已刪除分頁的殘留數據";
+          exportOrphanBtn.addEventListener("click", () => {
+            const payload = {
+              schema: "StoriesBeginBackup",
+              schemaVersion: 2,
+              scope: "orphan",
+              exportedAt: new Date().toISOString(),
+              data: {
+                stores: orphanStoreData,
+                kv: orphanKvEntries
+              }
+            };
+            downloadJsonFile(payload, `orphan-data-${getDateStamp()}.json`);
+          });
+
+          const clearOrphanBtn = document.createElement("button");
+          clearOrphanBtn.type = "button";
+          clearOrphanBtn.className = "data-mini-btn is-danger";
+          clearOrphanBtn.textContent = "清除";
+          clearOrphanBtn.title = "清理未歸類或已刪除分頁的殘留數據";
+          clearOrphanBtn.addEventListener("click", async () => {
+            const verified = await promptGuardVerification("清除未歸類 / 已刪分頁殘留數據");
+            if (!verified) return;
+            const ok = await ShellUtils.confirm(
+              "確定要清除所有未歸類及已刪除分頁的殘留數據嗎？此操作無法復原。",
+              { title: "🗑️ 清除殘留數據", okText: "確認清除", danger: true }
+            );
+            if (!ok) return;
+
+            for (const sName of Object.keys(orphanStoreData)) {
+              await window.AppDB.clearStore(sName);
+            }
+            for (const entry of orphanKvEntries) {
+              await window.AppDB.remove("kv", entry.key);
+            }
+            await refreshDataStats();
+          });
+
+          btns.appendChild(exportOrphanBtn);
+          btns.appendChild(clearOrphanBtn);
+          orphanRow.appendChild(summary);
+          orphanRow.appendChild(btns);
+          dataPagesListEl.appendChild(orphanRow);
+        }
+      }
+
+      exportGlobalBtn.addEventListener("click", async () => {
+        const allTabs = Router.getTabs();
+        const allKv = await window.AppDB.getAll("kv");
+        const pagesMap = {};
+        for (const tab of allTabs) {
+          const snap = await collectPageDataSnapshot(tab);
+          pagesMap[tab.id] = {
+            stores: snap.stores,
+            kv: snap.kv
+          };
+        }
+
+        const lsDump = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            lsDump[k] = localStorage.getItem(k);
+          }
+        } catch (_) {}
+
+        const payload = {
+          schema: "StoriesBeginBackup",
+          schemaVersion: 2,
+          scope: "global",
+          exportedAt: new Date().toISOString(),
+          app: {
+            dbName: window.AppDB.name,
+            dbVersion: window.AppDB.version
+          },
+          data: {
+            tabs: allTabs,
+            defaultTabId: Router.getDefaultTabId(),
+            kv: allKv,
+            pages: pagesMap,
+            localStorage: lsDump
+          }
+        };
+
+        downloadJsonFile(payload, `stories-begin-global-${getDateStamp()}.json`);
+      });
+
+      let isDataClearing = false;
+
+      function setDataClearButtonsDisabled(disabled) {
+        [clearIdbBtn, clearLsBtn, clearGlobalBtn].forEach((btn) => {
+          if (btn) btn.disabled = disabled;
+        });
+      }
+
+      function reloadToCleanRoot() {
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.location.replace(cleanUrl);
+      }
+
+      clearIdbBtn.addEventListener("click", async () => {
+        if (isDataClearing) return;
+        const verified = await promptGuardVerification("清除 IndexedDB 資料");
+        if (!verified) return;
+
+        const ok = await ShellUtils.confirm(
+          "確定要單獨清除 IndexedDB 資料嗎？\n這會刪除本機 IndexedDB 資料庫並還原預設內容，不會主動清空 localStorage。",
+          { title: "🗑️ 清除 IndexedDB", okText: "確認清除", danger: true }
+        );
+        if (!ok) return;
+
+        isDataClearing = true;
+        setDataClearButtonsDisabled(true);
+        try {
+          close();
+          Router.releaseActivePage(true);
+          await window.AppDB.deleteDatabase({
+            onBlocked() {
+              window.alert("檢測到其他分頁仍開啟著本網站，請先關閉其他同源分頁，系統將自動繼續清理。");
+            }
+          });
+          reloadToCleanRoot();
+        } catch (err) {
+          isDataClearing = false;
+          setDataClearButtonsDisabled(false);
+          window.alert(err?.message || "清除 IndexedDB 時發生阻塞，請關閉其他分頁後重新整理。");
+          reloadToCleanRoot();
+        }
+      });
+
+      clearLsBtn.addEventListener("click", async () => {
+        if (isDataClearing) return;
+        const verified = await promptGuardVerification("清除 localStorage 資料");
+        if (!verified) return;
+
+        const ok = await ShellUtils.confirm(
+          "確定要單獨清除 localStorage 資料嗎？\n這只會清空 localStorage，不會影響 IndexedDB 中的分頁與卡片資料。",
+          { title: "🗑️ 清除 localStorage", okText: "確認清除", danger: true }
+        );
+        if (!ok) return;
+
+        try {
+          localStorage.clear();
+        } catch (_) {}
+
+        await refreshDataStats();
+      });
+
+      clearGlobalBtn.addEventListener("click", async () => {
+        if (isDataClearing) return;
+        const verified = await promptGuardVerification("清除全局所有本機資料");
+        if (!verified) return;
+
+        const ok = await ShellUtils.confirm(
+          "確定要清除全局所有本機資料嗎？\n這會清空 IndexedDB（StoriesBeginDB）與 localStorage 中的全部分頁設定、紀念日卡片與狀態紀錄，並還原為預設內容。",
+          { title: "🗑️ 清除全局資料", okText: "全部清除", danger: true }
+        );
+        if (!ok) return;
+
+        isDataClearing = true;
+        setDataClearButtonsDisabled(true);
+        try {
+          close();
+          Router.releaseActivePage(true);
+          try {
+            localStorage.clear();
+          } catch (_) {}
+          await window.AppDB.deleteDatabase({
+            onBlocked() {
+              window.alert("檢測到其他分頁仍開啟著本網站，請先關閉其他同源分頁，系統將自動繼續清理。");
+            }
+          });
+          reloadToCleanRoot();
+        } catch (err) {
+          isDataClearing = false;
+          setDataClearButtonsDisabled(false);
+          window.alert(err?.message || "清除全局資料時發生阻塞，請關閉其他分頁後重新整理。");
+          reloadToCleanRoot();
+        }
+      });
+
+      async function open() {
+        await loadGuardState();
+        draftTabs = Router.getTabs();
+        draftDefaultTabId = Router.getDefaultTabId();
+        deletedTabIds = [];
+        renderTabRows();
+        renderGuardUI();
+        switchSysMenu(activeSysTab || "tabs");
+        modal.classList.add("active");
+        ShellUtils.syncBodyScrollLock();
+      }
+
+      function close() {
+        closeTabOrderModal();
+        closeGuardVerifyModal(false);
+        modal.classList.remove("active");
+        ShellUtils.syncBodyScrollLock();
+      }
+
+      openBtn.addEventListener("click", open);
+      cancelBtn.addEventListener("click", close);
+      closeDataBtn.addEventListener("click", close);
+      closeVersionBtn.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (guardVerifyModal.classList.contains("active")) {
+            closeGuardVerifyModal(false);
+          } else if (tabOrderModal.classList.contains("active")) {
+            closeTabOrderModal();
+          } else if (modal.classList.contains("active")) {
+            close();
+          }
+        }
+      });
+
+      saveBtn.addEventListener("click", async () => {
+        syncDraftInputs();
+        await Router.saveTabSettings(draftTabs, draftDefaultTabId, deletedTabIds);
+        close();
+      });
+    })();
+
+    Router.init();
+  </script>
+</body>
+</html>
